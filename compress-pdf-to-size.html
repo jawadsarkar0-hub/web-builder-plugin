@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compress PDF to 100KB or 200KB, No Upload | Filemat</title>
+<meta name="description" content="Shrink a PDF under 100 KB, 200 KB, 500 KB or your own limit for an online form. It works in your browser, so the document is never uploaded.">
+<link rel="canonical" href="https://filemat-tools.netlify.app/compress-pdf-to-size.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="Filemat">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://filemat-tools.netlify.app/compress-pdf-to-size.html">
+<meta property="og:title" content="Compress PDF to 100KB or 200KB, No Upload | Filemat">
+<meta property="og:description" content="Shrink a PDF under 100 KB, 200 KB, 500 KB or your own limit for an online form. It works in your browser, so the document is never uploaded.">
+<meta property="og:image" content="https://filemat-tools.netlify.app/assets/share/compress-pdf-to-size.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c3a">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-tool="pdf-compress">
+<a class="skip" href="#content">Skip to content</a><header><div class="wrap"><a class="logo" href="index.html">File<span>mat</span></a><nav aria-label="Main"><a href="index.html#pdf-tools" aria-current="page">PDF tools</a><a href="index.html#image-tools">Image tools</a><a href="qr-code-generator.html">QR code</a><a href="about.html">About</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">›</span> <a href="index.html#pdf-tools">PDF tools</a> <span aria-hidden="true">›</span> <span aria-current="page">PDF to 100 or 200 KB</span></nav>
+<h1>Compress a PDF to 100 KB, 200 KB or any size</h1>
+<p class="lead">For application forms and portals with an upload limit. Choose the size and Filemat tries stronger settings until the file fits.</p>
+<noscript><p class="msg err">Turn on JavaScript to use this tool.</p></noscript>
+<div class="mat"><label class="drop" id="drop"><input type="file" id="file" accept=".pdf,application/pdf" multiple><i></i><strong>Choose PDF files</strong><small>or drop them here</small></label></div>
+<ul class="files" id="files" hidden></ul>
+<div class="controls"><label class="f">Compress<select id="level"><option value="target" selected>To a size I choose</option><option value="small">By level: smallest file</option><option value="balanced">By level: balanced</option><option value="high">By level: best quality</option></select></label><div id="kbbox" class="kbbox"><label class="f">Target size (KB)<input type="number" id="target" value="200" min="20" inputmode="numeric"></label><div class="chips" role="group" aria-label="Common target sizes"><button type="button" class="alt" data-kb="100">100 KB</button><button type="button" class="alt" data-kb="200">200 KB</button><button type="button" class="alt" data-kb="500">500 KB</button><button type="button" class="alt" data-kb="1024">1 MB</button></div></div><button type="button" id="go" disabled>Compress PDF</button></div>
+<p class="msg" id="msg" role="status"></p>
+<div id="all"></div>
+<ul class="results" id="results"></ul>
+<h2>How it works</h2><ol><li>Choose one or more PDF files.</li><li>Type the largest size the form accepts.</li><li>Press Compress PDF, then check the file and download it.</li></ol>
+<h2>How it reaches your size</h2><p class="prose">Filemat saves the pictures inside the PDF again, starting gently. If the file is still too big, it tries stronger settings, up to five in all, and stops at the first one that fits. Text and drawings are not changed.</p><h2>If it cannot get under your limit</h2><p class="prose">What is left is then mostly text, fonts, or pictures in a format this tool leaves alone. Try one of these:</p><ul class="prose"><li><a href="split-pdf.html">Split the PDF</a> and upload only the pages the form needs.</li><li>If you have the original photos, <a href="compress-image.html">compress them</a> and <a href="jpg-to-pdf.html">make the PDF again</a>.</li><li>Scan the pages again at a lower resolution.</li></ul><h2>Check before you submit</h2><p class="prose">Open the new file and zoom in. Make sure names, numbers and stamps can still be read.</p>
+<h2>Common questions</h2><details><summary>Will every PDF reach 100 KB?</summary><p>No. A long or picture-heavy document may not get that small and still be a PDF. Filemat says so and gives you the smallest version.</p></details><details><summary>Is 100 KB the same as 100,000 bytes?</summary><p>Filemat counts 1 KB as 1,024 bytes. If a website is strict, choose a few KB lower, such as 95.</p></details><details><summary>Is it safe for ID or bank documents?</summary><p>The file is read and changed on your own device and is not sent to a server.</p></details><details><summary>Can it open protected files?</summary><p>No. Files with a password or an editing lock cannot be changed here.</p></details>
+<h2>Related tools</h2><ul class="related"><li><a class="btn alt" href="compress-pdf.html">Compress PDF</a></li><li><a class="btn alt" href="split-pdf.html">Split PDF</a></li><li><a class="btn alt" href="jpg-to-pdf.html">JPG to PDF</a></li><li><a class="btn alt" href="compress-image.html">Compress image</a></li></ul>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Compress a PDF to 100 KB, 200 KB or any size", "url": "https://filemat-tools.netlify.app/compress-pdf-to-size.html", "description": "Shrink a PDF under 100 KB, 200 KB, 500 KB or your own limit for an online form. It works in your browser, so the document is never uploaded.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://filemat-tools.netlify.app/"}, {"@type": "ListItem", "position": 2, "name": "PDF to 100 or 200 KB", "item": "https://filemat-tools.netlify.app/compress-pdf-to-size.html"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will every PDF reach 100 KB?", "acceptedAnswer": {"@type": "Answer", "text": "No. A long or picture-heavy document may not get that small and still be a PDF. Filemat says so and gives you the smallest version."}}, {"@type": "Question", "name": "Is 100 KB the same as 100,000 bytes?", "acceptedAnswer": {"@type": "Answer", "text": "Filemat counts 1 KB as 1,024 bytes. If a website is strict, choose a few KB lower, such as 95."}}, {"@type": "Question", "name": "Is it safe for ID or bank documents?", "acceptedAnswer": {"@type": "Answer", "text": "The file is read and changed on your own device and is not sent to a server."}}, {"@type": "Question", "name": "Can it open protected files?", "acceptedAnswer": {"@type": "Answer", "text": "No. Files with a password or an editing lock cannot be changed here."}}]}]}</script>
+</main>
+<footer><div class="wrap"><span>Your files stay on your device.</span><a href="index.html">All tools</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

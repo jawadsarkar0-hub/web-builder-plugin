@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotate PDF Pages and Save, No Upload | Filemat</title>
+<meta name="description" content="Turn sideways or upside-down PDF pages the right way and save the file. Rotate every page or only the ones you list. Nothing is uploaded.">
+<link rel="canonical" href="https://filemat-tools.netlify.app/rotate-pdf.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="Filemat">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://filemat-tools.netlify.app/rotate-pdf.html">
+<meta property="og:title" content="Rotate PDF Pages and Save, No Upload | Filemat">
+<meta property="og:description" content="Turn sideways or upside-down PDF pages the right way and save the file. Rotate every page or only the ones you list. Nothing is uploaded.">
+<meta property="og:image" content="https://filemat-tools.netlify.app/assets/share/rotate-pdf.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c3a">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-tool="rotate">
+<a class="skip" href="#content">Skip to content</a><header><div class="wrap"><a class="logo" href="index.html">File<span>mat</span></a><nav aria-label="Main"><a href="index.html#pdf-tools" aria-current="page">PDF tools</a><a href="index.html#image-tools">Image tools</a><a href="qr-code-generator.html">QR code</a><a href="about.html">About</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">›</span> <a href="index.html#pdf-tools">PDF tools</a> <span aria-hidden="true">›</span> <span aria-current="page">Rotate PDF</span></nav>
+<h1>Rotate PDF pages and save</h1>
+<p class="lead">Fix sideways or upside-down pages and save the PDF that way.</p>
+<noscript><p class="msg err">Turn on JavaScript to use this tool.</p></noscript>
+<div class="mat"><label class="drop" id="drop"><input type="file" id="file" accept=".pdf,application/pdf"><i></i><strong>Choose a PDF</strong><small>or drop it here</small></label></div>
+<ul class="files" id="files" hidden></ul>
+<div class="controls"><label class="f">Turn<select id="angle"><option value="90">90° right</option><option value="180">180°</option><option value="270">90° left</option></select></label><label class="f">Pages (blank means all)<input type="text" id="range" placeholder="All pages" autocomplete="off"></label><button type="button" id="go" disabled>Rotate PDF</button></div>
+<p class="msg" id="msg" role="status"></p>
+<div id="all"></div>
+<ul class="results" id="results"></ul>
+<h2>How it works</h2><ol><li>Choose a PDF.</li><li>Pick the direction and, if needed, list the pages.</li><li>Press Rotate PDF, then download.</li></ol>
+<h2>Why save the rotation?</h2><p class="prose">Turning a page in a PDF reader often lasts only until you close it. Filemat writes the new direction into the file, so it opens the right way for other people too.</p><h2>Pages that face different ways</h2><p class="prose">Turn one group first by typing its page numbers, download the file, then add it again and turn the rest.</p>
+<h2>Common questions</h2><details><summary>Is the rotation saved?</summary><p>Yes, in the new file. Your original is not changed.</p></details><details><summary>Can I rotate just one page?</summary><p>Yes. Type its number in the Pages box.</p></details><details><summary>Does it affect quality?</summary><p>No. Only the direction of the page changes.</p></details>
+<h2>Related tools</h2><ul class="related"><li><a class="btn alt" href="split-pdf.html">Split PDF</a></li><li><a class="btn alt" href="merge-pdf.html">Merge PDF</a></li><li><a class="btn alt" href="compress-pdf.html">Compress PDF</a></li><li><a class="btn alt" href="jpg-to-pdf.html">JPG to PDF</a></li></ul>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Rotate PDF pages and save", "url": "https://filemat-tools.netlify.app/rotate-pdf.html", "description": "Turn sideways or upside-down PDF pages the right way and save the file. Rotate every page or only the ones you list. Nothing is uploaded.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://filemat-tools.netlify.app/"}, {"@type": "ListItem", "position": 2, "name": "Rotate PDF", "item": "https://filemat-tools.netlify.app/rotate-pdf.html"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is the rotation saved?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, in the new file. Your original is not changed."}}, {"@type": "Question", "name": "Can I rotate just one page?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Type its number in the Pages box."}}, {"@type": "Question", "name": "Does it affect quality?", "acceptedAnswer": {"@type": "Answer", "text": "No. Only the direction of the page changes."}}]}]}</script>
+</main>
+<footer><div class="wrap"><span>Your files stay on your device.</span><a href="index.html">All tools</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

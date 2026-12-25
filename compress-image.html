@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Compress Image to 20KB, 50KB or 100KB | Filemat</title>
+<meta name="description" content="Set a size in KB and get your photo under it as a JPG or WebP. Several images at once, for forms and email. Works in your browser with no upload.">
+<link rel="canonical" href="https://filemat-tools.netlify.app/compress-image.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="Filemat">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://filemat-tools.netlify.app/compress-image.html">
+<meta property="og:title" content="Compress Image to 20KB, 50KB or 100KB | Filemat">
+<meta property="og:description" content="Set a size in KB and get your photo under it as a JPG or WebP. Several images at once, for forms and email. Works in your browser with no upload.">
+<meta property="og:image" content="https://filemat-tools.netlify.app/assets/share/compress-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c3a">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-tool="compress">
+<a class="skip" href="#content">Skip to content</a><header><div class="wrap"><a class="logo" href="index.html">File<span>mat</span></a><nav aria-label="Main"><a href="index.html#pdf-tools">PDF tools</a><a href="index.html#image-tools" aria-current="page">Image tools</a><a href="qr-code-generator.html">QR code</a><a href="about.html">About</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">›</span> <a href="index.html#image-tools">Image tools</a> <span aria-hidden="true">›</span> <span aria-current="page">Compress image</span></nav>
+<h1>Compress an image to 20 KB, 50 KB, 100 KB or any size</h1>
+<p class="lead">Set a limit in KB and Filemat fits your picture under it. Several images at once are fine.</p>
+<noscript><p class="msg err">Turn on JavaScript to use this tool.</p></noscript>
+<div class="mat"><label class="drop" id="drop"><input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" multiple><i></i><strong>Choose images</strong><small>or drop them here · JPG, PNG, WebP, GIF, BMP, AVIF</small></label></div>
+<ul class="files" id="files" hidden></ul>
+<div class="controls"><label class="f">Target size (KB)<input type="number" id="target" value="100" min="5" step="1" inputmode="numeric"></label><div class="chips" role="group" aria-label="Common target sizes"><button type="button" class="alt" data-kb="20">20 KB</button><button type="button" class="alt" data-kb="50">50 KB</button><button type="button" class="alt" data-kb="100">100 KB</button><button type="button" class="alt" data-kb="200">200 KB</button><button type="button" class="alt" data-kb="500">500 KB</button></div><label class="f">Save as<select id="format"><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label><button type="button" id="go" disabled>Compress</button></div>
+<p class="msg" id="msg" role="status"></p>
+<div id="all"></div>
+<ul class="results" id="results"></ul>
+<h2>How it works</h2><ol><li>Choose one or more images.</li><li>Type the largest size you can accept, or pick a common one.</li><li>Press Compress, then download each file or all of them as a ZIP.</li></ol>
+<h2>What to expect at each size</h2><div class="tablewrap"><table><thead><tr><th>Target</th><th>What happens to a large phone photo</th></tr></thead><tbody><tr><td>20 KB</td><td>It is made much smaller in pixels. Fine for a small face or ID picture.</td></tr><tr><td>50 KB</td><td>Still reduced a lot. Readable for profile and form pictures.</td></tr><tr><td>100 KB</td><td>A good middle point for documents and listings.</td></tr><tr><td>200 to 500 KB</td><td>Keeps far more detail.</td></tr></tbody></table></div><h2>Get a sharper result</h2><ul class="prose"><li><a href="crop-photo.html">Crop</a> away what you do not need. Fewer pixels means more quality for each KB.</li><li>Choose WebP if the website accepts it.</li><li>Start from the original photo, not a copy that was already compressed.</li></ul>
+<h2>Common questions</h2><details><summary>Will my image lose quality?</summary><p>Some detail is removed to reach the target. Filemat lowers quality first and makes the picture smaller in pixels only if that is not enough.</p></details><details><summary>Should I save as JPG or WebP?</summary><p>WebP files are usually smaller. Choose JPG if the website or form you are uploading to does not accept WebP.</p></details><details><summary>What happens to transparent areas?</summary><p>They become white in JPG. WebP keeps them.</p></details><details><summary>Is my image uploaded anywhere?</summary><p>No. Your browser does the work on your own device.</p></details><details><summary>Can I get exactly 50 KB?</summary><p>Filemat gets as close as it can without going over, so the result is usually a little under.</p></details>
+<h2>Related tools</h2><ul class="related"><li><a class="btn alt" href="resize-image.html">Resize image</a></li><li><a class="btn alt" href="convert-image.html">Convert image</a></li><li><a class="btn alt" href="passport-size-photo.html">Passport size photo</a></li><li><a class="btn alt" href="signature-resizer.html">Signature resizer</a></li></ul>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Compress an image to 20 KB, 50 KB, 100 KB or any size", "url": "https://filemat-tools.netlify.app/compress-image.html", "description": "Set a size in KB and get your photo under it as a JPG or WebP. Several images at once, for forms and email. Works in your browser with no upload.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://filemat-tools.netlify.app/"}, {"@type": "ListItem", "position": 2, "name": "Compress image", "item": "https://filemat-tools.netlify.app/compress-image.html"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will my image lose quality?", "acceptedAnswer": {"@type": "Answer", "text": "Some detail is removed to reach the target. Filemat lowers quality first and makes the picture smaller in pixels only if that is not enough."}}, {"@type": "Question", "name": "Should I save as JPG or WebP?", "acceptedAnswer": {"@type": "Answer", "text": "WebP files are usually smaller. Choose JPG if the website or form you are uploading to does not accept WebP."}}, {"@type": "Question", "name": "What happens to transparent areas?", "acceptedAnswer": {"@type": "Answer", "text": "They become white in JPG. WebP keeps them."}}, {"@type": "Question", "name": "Is my image uploaded anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "No. Your browser does the work on your own device."}}, {"@type": "Question", "name": "Can I get exactly 50 KB?", "acceptedAnswer": {"@type": "Answer", "text": "Filemat gets as close as it can without going over, so the result is usually a little under."}}]}]}</script>
+</main>
+<footer><div class="wrap"><span>Your files stay on your device.</span><a href="index.html">All tools</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

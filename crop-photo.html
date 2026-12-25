@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crop Photo to Exact Size in Pixels | Filemat</title>
+<meta name="description" content="Crop a picture to an exact width and height for forms and social posts, then save a JPG under a KB limit. Drag and zoom to frame it. No upload.">
+<link rel="canonical" href="https://filemat-tools.netlify.app/crop-photo.html">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="Filemat">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://filemat-tools.netlify.app/crop-photo.html">
+<meta property="og:title" content="Crop Photo to Exact Size in Pixels | Filemat">
+<meta property="og:description" content="Crop a picture to an exact width and height for forms and social posts, then save a JPG under a KB limit. Drag and zoom to frame it. No upload.">
+<meta property="og:image" content="https://filemat-tools.netlify.app/assets/share/crop-photo.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f4c3a">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-tool="crop">
+<a class="skip" href="#content">Skip to content</a><header><div class="wrap"><a class="logo" href="index.html">File<span>mat</span></a><nav aria-label="Main"><a href="index.html#pdf-tools">PDF tools</a><a href="index.html#image-tools" aria-current="page">Image tools</a><a href="qr-code-generator.html">QR code</a><a href="about.html">About</a></nav></div></header>
+<main class="wrap" id="content" tabindex="-1">
+<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a> <span aria-hidden="true">›</span> <a href="index.html#image-tools">Image tools</a> <span aria-hidden="true">›</span> <span aria-current="page">Crop photo to size</span></nav>
+<h1>Crop a photo to an exact size</h1>
+<p class="lead">For application forms, ID photos, signatures and social posts. Pick a size, place the picture and save a JPG under the file limit.</p>
+<noscript><p class="msg err">Turn on JavaScript to use this tool.</p></noscript>
+<div class="controls"><label class="f">Size<select id="preset"><option value="square">2 × 2 in photo (600 × 600)</option><option value="passport">35 × 45 mm photo (413 × 531)</option><option value="signature">Signature (300 × 80)</option><option value="instagram">Instagram square (1080 × 1080)</option><option value="youtube">YouTube thumbnail (1280 × 720)</option><option value="custom">Custom size</option></select></label></div>
+<div class="controls" id="custom" hidden><label class="f">Width (px)<input type="number" id="cw" value="400" min="20" max="4000" step="any" inputmode="decimal"></label><label class="f">Height (px)<input type="number" id="ch" value="400" min="20" max="4000" step="any" inputmode="decimal"></label><label class="f">File limit (KB)<input type="number" id="ckb" value="100" min="5" step="any" inputmode="decimal"></label></div>
+<p><b id="spec"></b></p>
+<div class="mat"><label class="drop" id="drop"><input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif"><i></i><strong>Choose a picture</strong><small>or drop it here</small></label><div id="editor" hidden><div class="stage"><canvas id="crop" tabindex="0" aria-label="Crop area. Drag or use the arrow keys to move. Press plus or minus to zoom."></canvas></div><div class="zoom"><label for="zoom">Zoom</label><input type="range" id="zoom" min="1" max="6" step="0.01" value="1"></div></div></div>
+<div class="controls"><button type="button" class="alt" id="turn" disabled>Rotate 90°</button><button type="button" id="go" disabled>Create file</button></div>
+<p class="msg" id="msg" role="status"></p>
+<ul class="results" id="results"></ul>
+<h2>How it works</h2><ol><li>Pick a size from the list, or enter your own.</li><li>Add your picture, then drag and zoom until it sits well in the frame.</li><li>Press Create file, then Download.</li></ol>
+<h2>Passport photo or signature?</h2><p class="prose">These have their own tools with more help: the <a href="passport-size-photo.html">passport size photo maker</a> adds a print sheet, and the <a href="signature-resizer.html">signature resizer</a> sets a KB range and whitens the paper.</p>
+<h2>Common questions</h2><details><summary>Will my ID or passport photo be accepted?</summary><p>This tool sets the size and file limit only. Rules for background, lighting, expression and head position differ by country, so check the official requirements.</p></details><details><summary>Which photo size should I choose?</summary><p>2 × 2 in is common for US documents. 35 × 45 mm is common in Europe and many other places. Confirm it for your document.</p></details><details><summary>How do I prepare a signature?</summary><p>Sign with a dark pen on white paper, photograph it in even light, then choose Signature.</p></details>
+<h2>Related tools</h2><ul class="related"><li><a class="btn alt" href="passport-size-photo.html">Passport size photo</a></li><li><a class="btn alt" href="signature-resizer.html">Signature resizer</a></li><li><a class="btn alt" href="compress-image.html">Compress image</a></li><li><a class="btn alt" href="resize-image.html">Resize image</a></li></ul>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Crop a photo to an exact size", "url": "https://filemat-tools.netlify.app/crop-photo.html", "description": "Crop a picture to an exact width and height for forms and social posts, then save a JPG under a KB limit. Drag and zoom to frame it. No upload.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://filemat-tools.netlify.app/"}, {"@type": "ListItem", "position": 2, "name": "Crop photo to size", "item": "https://filemat-tools.netlify.app/crop-photo.html"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Will my ID or passport photo be accepted?", "acceptedAnswer": {"@type": "Answer", "text": "This tool sets the size and file limit only. Rules for background, lighting, expression and head position differ by country, so check the official requirements."}}, {"@type": "Question", "name": "Which photo size should I choose?", "acceptedAnswer": {"@type": "Answer", "text": "2 × 2 in is common for US documents. 35 × 45 mm is common in Europe and many other places. Confirm it for your document."}}, {"@type": "Question", "name": "How do I prepare a signature?", "acceptedAnswer": {"@type": "Answer", "text": "Sign with a dark pen on white paper, photograph it in even light, then choose Signature."}}]}]}</script>
+</main>
+<footer><div class="wrap"><span>Your files stay on your device.</span><a href="index.html">All tools</a><a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>

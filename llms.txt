@@ -1,0 +1,24 @@
+# Filemat
+
+> Free PDF, image and QR code tools that run inside the visitor’s browser. Files are not uploaded. No sign-up and no watermark.
+
+## Pages
+- [Filemat: Free PDF & Image Tools With No File Upload](https://filemat-tools.netlify.app/): Compress, merge and convert PDFs and images, resize signatures and make passport size photos. Free tools that run in your browser with no upload.
+- [Compress PDF Online Without Uploading](https://filemat-tools.netlify.app/compress-pdf.html): Make a PDF smaller in your browser. Scans and photo pages shrink while text stays sharp and searchable. Free, no sign-up, and nothing is uploaded.
+- [Merge PDF Files Online Without Uploading](https://filemat-tools.netlify.app/merge-pdf.html): Combine several PDFs into one file in the order you choose. It happens in your browser, so nothing is uploaded. Free, with no watermark or sign-up.
+- [Split PDF: Extract or Separate Pages Free](https://filemat-tools.netlify.app/split-pdf.html): Take the pages you need out of a PDF, or save every page as its own file. Works in your browser with no upload, no watermark and no sign-up.
+- [PDF to JPG Converter With No Upload](https://filemat-tools.netlify.app/pdf-to-jpg.html): Save each page of a PDF as a JPG picture. Pick screen, high or print quality and download pages one by one or as a ZIP. Nothing is uploaded.
+- [JPG to PDF: Combine Photos Into One PDF](https://filemat-tools.netlify.app/jpg-to-pdf.html): Turn JPG, PNG or WebP images into a single PDF. Set the order, page size and margins. Your photos stay on your device and there is no watermark.
+- [Rotate PDF Pages and Save, No Upload](https://filemat-tools.netlify.app/rotate-pdf.html): Turn sideways or upside-down PDF pages the right way and save the file. Rotate every page or only the ones you list. Nothing is uploaded.
+- [Compress Image to 20KB, 50KB or 100KB](https://filemat-tools.netlify.app/compress-image.html): Set a size in KB and get your photo under it as a JPG or WebP. Several images at once, for forms and email. Works in your browser with no upload.
+- [Resize Image by Pixels Online, No Upload](https://filemat-tools.netlify.app/resize-image.html): Change the width and height of JPG, PNG or WebP images in pixels. Keep proportions and resize many at once. Free and private in your browser.
+- [Crop Photo to Exact Size in Pixels](https://filemat-tools.netlify.app/crop-photo.html): Crop a picture to an exact width and height for forms and social posts, then save a JPG under a KB limit. Drag and zoom to frame it. No upload.
+- [Convert WebP, PNG and JPG Images Free](https://filemat-tools.netlify.app/convert-image.html): Turn WebP, PNG, JPG, GIF, BMP or AVIF pictures into JPG, PNG or WebP. Convert many at once in your browser, with no upload and no watermark.
+- [HEIC to JPG Converter With No Upload](https://filemat-tools.netlify.app/heic-to-jpg.html): Convert iPhone HEIC photos to JPG or PNG in your browser. Your pictures and their location data are not sent anywhere. Free, several at once.
+- [Free QR Code Generator: PNG & SVG, No Expiry](https://filemat-tools.netlify.app/qr-code-generator.html): Make a QR code for a link, text or Wi-Fi and download it as PNG or SVG. The text is stored in the code itself, so it does not expire.
+- [Compress PDF to 100KB or 200KB, No Upload](https://filemat-tools.netlify.app/compress-pdf-to-size.html): Shrink a PDF under 100 KB, 200 KB, 500 KB or your own limit for an online form. It works in your browser, so the document is never uploaded.
+- [Signature Resize to 10–20KB Online](https://filemat-tools.netlify.app/signature-resizer.html): Resize a signature photo to 140×60 px, 300×80 px, 6×2 cm or your own size, between 10 and 20 KB. White background option. Nothing is uploaded.
+- [Passport Size Photo Maker: cm, inch & px](https://filemat-tools.netlify.app/passport-size-photo.html): Crop a photo to 2×2 in, 35×45 mm or 50×70 mm at 300 DPI and get a 4×6 in print sheet. Free, no upload, no watermark. Check official rules.
+- [About Filemat: Private File Tools in Your Browser](https://filemat-tools.netlify.app/about.html): Filemat is a set of free PDF, image and QR code tools that work inside your browser, so your files stay on your device.
+- [Privacy: Your Files Stay on Your Device](https://filemat-tools.netlify.app/privacy.html): How Filemat handles your files and data: files are processed in your browser, with no upload, cookies, analytics or ads.
+- [Terms of Use](https://filemat-tools.netlify.app/terms.html): The terms for using the free Filemat file tools.

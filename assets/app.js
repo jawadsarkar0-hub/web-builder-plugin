@@ -379,7 +379,7 @@ TOOLS.home = main => {
     const words = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
     main.querySelectorAll('.group .tile').forEach(tile => {
-      const text = (tile.textContent + ' ' + tile.dataset.words).toLowerCase();
+      const text = [tile.querySelector('b').textContent, tile.querySelector('.blurb').textContent, tile.dataset.words].join(' ').toLowerCase();
       tile.hidden = !words.every(w => text.includes(w));
       if (!tile.hidden) shown++;
     });
@@ -388,6 +388,14 @@ TOOLS.home = main => {
     none.hidden = shown > 0;
   };
   find.onkeydown = e => { const first = $('.group .tile:not([hidden])', main); if (e.key === 'Enter' && first) first.click(); };
+  // The Search button opens the only match, or else moves down to the matches.
+  $('#findgo', main).onclick = () => {
+    const found = main.querySelectorAll('.group .tile:not([hidden])');
+    if (find.value.trim() && found.length === 1) return found[0].click();
+    const target = found.length ? $('.group:not([hidden])', main) : none;
+    target.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+    if (!find.value.trim()) find.focus({preventScroll: true});
+  };
 };
 
 TOOLS.compress = main => {

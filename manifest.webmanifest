@@ -3,8 +3,8 @@
  "short_name": "Filemat",
  "start_url": "./",
  "display": "browser",
- "background_color": "#f4f7f6",
- "theme_color": "#0f4c3a",
+ "background_color": "#010b06",
+ "theme_color": "#010b06",
  "icons": [
   {
    "src": "assets/icon-192.png",

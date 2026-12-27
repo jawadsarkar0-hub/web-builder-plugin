@@ -312,3 +312,10 @@ footer .links{flex-direction:column;align-items:flex-start;gap:5px}
   .group .tile:only-child .try{grid-column:3;grid-row:1/3;align-self:center;margin:0}
 }
 .controls:not(:empty):has(>.f:only-child){padding:0;border:0;background:none}
+
+/* a box that holds a real banner: no decoration, just the label and the ad */
+.adslot.banner{border-radius:0;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:0;padding:8px 0;border:0;background:none;box-shadow:none}
+.adslot.banner::before,.adslot.banner::after{display:none}
+.adslot.banner .tag{position:static;transform:none}
+.adslot.banner>iframe{display:block;border:0;max-width:100%}
+.adslot.rail.banner{top:100px;height:auto;gap:4px;padding:0}

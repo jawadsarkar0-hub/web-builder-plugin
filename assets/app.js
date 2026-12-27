@@ -2,7 +2,7 @@
 (() => {
 'use strict';
 
-const MAX_SIDE = 12000, MAX_PIXELS = 40e6;
+const MAX_SIDE = 12000, MAX_PIXELS = 70e6; // room for 50 and 64 megapixel phone photos
 const BASE = document.currentScript.src.replace(/app\.js.*$/, '');
 const EXT = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp'};
 
@@ -420,19 +420,27 @@ TOOLS.compress = main => {
 };
 
 TOOLS.resize = main => {
+  const by = $('#by', main);
+  by.onchange = () => { const pct = by.value === 'pct'; $('#pxbox', main).hidden = pct; $('#pctbox', main).hidden = !pct; };
   fileTool(main, {kind: 'image', multiple: true, async run(files, ui) {
     const rw = Math.round(Number($('#w', main).value)), rh = Math.round(Number($('#h', main).value));
     const lock = $('#lock', main).checked, choice = $('#format', main).value;
-    if (!(rw > 0) && !(rh > 0)) throw new Oops('Enter a width or a height.');
+    const percent = by.value === 'pct' ? Number($('#pct', main).value) : 0, keepSmall = $('#noup', main).checked;
+    if (by.value === 'pct' && !(percent >= 1 && percent <= 400)) throw new Oops('Enter a percentage from 1 to 400.');
+    if (!percent && !(rw > 0) && !(rh > 0)) throw new Oops('Enter a width or a height.');
     await eachFile(files, ui, 'Resizing', async f => {
       const img = await bitmap(f);
       try {
         let w = img.width, h = img.height;
-        if (lock || !(rw > 0) || !(rh > 0)) {
+        if (percent) {
+          w = Math.max(1, Math.round(w * percent / 100));
+          h = Math.max(1, Math.round(h * percent / 100));
+        } else if (lock || !(rw > 0) || !(rh > 0)) {
           const r = Math.min(rw > 0 ? rw / w : Infinity, rh > 0 ? rh / h : Infinity);
           w = Math.max(1, Math.round(w * r));
           h = Math.max(1, Math.round(h * r));
         } else { w = rw; h = rh; }
+        if (keepSmall && (w > img.width || h > img.height)) { w = img.width; h = img.height; }
         const type = choice !== 'same' ? choice : EXT[f.type] ? f.type : 'image/png';
         const blob = await encode(draw(img, w, h, type), type, .92);
         ui.add(blob, `${stem(f.name)}-${w}x${h}.${EXT[type]}`, `${img.width} × ${img.height} → ${w} × ${h} px · ${size(blob.size)}`);
@@ -534,13 +542,13 @@ function whiten(ctx, w, h) {
   }
   ctx.putImageData(data, 0, 0);
 }
-// A 4 x 6 inch sheet at 300 DPI, filled with copies of the photo.
-function printSheet(photo) {
+// A sheet of paper at 300 DPI, filled with copies of the photo and thin cut lines.
+function printSheet(photo, long, short) {
   const fitting = (sw, sh, gap) => {
     const cols = Math.floor((sw + gap) / (photo.width + gap)), rows = Math.floor((sh + gap) / (photo.height + gap));
     return {sw, sh, gap, cols, rows, count: cols * rows};
   };
-  const best = [fitting(1800, 1200, 24), fitting(1200, 1800, 24), fitting(1800, 1200, 0), fitting(1200, 1800, 0)]
+  const best = [fitting(long, short, 24), fitting(short, long, 24), fitting(long, short, 0), fitting(short, long, 0)]
     .reduce((a, b) => b.count > a.count ? b : a);
   if (!best.count) return null;
   const sheet = canvasOf(best.sw, best.sh), ctx = sheet.getContext('2d');
@@ -565,14 +573,47 @@ TOOLS.crop = main => {
   const cv = $('#crop', main), ctx = cv.getContext('2d'), zoom = $('#zoom', main), go = $('#go', main);
   const editor = $('#editor', main), preset = $('#preset', main), turnButton = $('#turn', main);
   const unit = $('#unit', main), minBox = $('#minkb', main), maxBox = $('#maxkb', main);
-  const clean = $('#clean', main), sheetBox = $('#sheet', main);
+  const clean = $('#clean', main);
   const PRESETS = {square: [600, 600, 240], passport: [413, 531, 500], signature: [300, 80, 60], instagram: [1080, 1080, 2048], youtube: [1280, 720, 2048],
-    sig140: [140, 60, 20], sig300: [300, 80, 20], sig6x2: [472, 157, 20], canada: [591, 827, 800]};
+    portrait: [1080, 1350, 2048], story: [1080, 1920, 2048], link: [1200, 630, 2048],
+    sig140: [140, 60, 20], sig300: [300, 80, 20], sig6x2: [472, 157, 20]};
   let W = 600, H = 600, limit = 240, least = 0, dpi = 0, view = 1, valid = true, img = null, name = '', scale = 1, x = 0, y = 0, loadId = 0, drag = null;
   const smallest = () => Math.max(W / img.width, H / img.height);
+  // Free crop: the whole picture is shown and `box` (in picture pixels) is what gets kept.
+  const ratioSelect = $('#ratio', main);
+  let free_ = false, box = null, type = 'image/jpeg';
+  const ratio = () => ratioSelect && ratioSelect.value !== 'any' ? Number(ratioSelect.value.split(':')[0]) / Number(ratioSelect.value.split(':')[1]) : 0;
+  const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+  function freshBox() {
+    let w = img.width * .8, h = img.height * .8;
+    const r = ratio();
+    if (r) { if (w / h > r) w = h * r; else h = w / r; }
+    box = {x: (img.width - w) / 2, y: (img.height - h) / 2, w, h};
+  }
+  function paintFree() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const k = cv.width / img.width, x0 = box.x * k, y0 = box.y * k, w = box.w * k, h = box.h * k;
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.beginPath();
+    ctx.rect(0, 0, cv.width, cv.height);
+    ctx.rect(x0, y0, w, h);
+    ctx.fill('evenodd');
+    const u = cv.width / (cv.clientWidth || cv.width);
+    ctx.strokeStyle = '#b7fa0c';
+    ctx.lineWidth = 2 * u;
+    ctx.strokeRect(x0, y0, w, h);
+    ctx.fillStyle = '#b7fa0c';
+    for (const [cx, cy] of [[x0, y0], [x0 + w, y0], [x0, y0 + h], [x0 + w, y0 + h]]) ctx.fillRect(cx - 6 * u, cy - 6 * u, 12 * u, 12 * u);
+    $('#spec', main).textContent = `${Math.round(box.w)} × ${Math.round(box.h)} px · ${type === 'image/png' ? 'PNG' : 'JPG'}`;
+  }
 
   function paint() {
     if (!img) return;
+    if (free_) { paintFree(); ui.clear(); return; }
     const w = img.width * scale, h = img.height * scale;
     x = Math.min(0, Math.max(W - w, x));
     y = Math.min(0, Math.max(H - h, y));
@@ -606,13 +647,26 @@ TOOLS.crop = main => {
   function reset() {
     zoom.value = 1;
     if (!img) return;
+    if (free_) { fitFree(); return; }
     scale = smallest();
     x = (W - img.width * scale) / 2;
     y = (H - img.height * scale) / 2;
     paint();
   }
+  function fitFree() {
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+    cv.width = Math.max(1, Math.round(img.width * k));
+    cv.height = Math.max(1, Math.round(img.height * k));
+    cv.style.width = Math.round(Math.min(560, 460 * img.width / img.height)) + 'px';
+    freshBox();
+    paint();
+  }
   function choose() {
-    let values = PRESETS[preset.value];
+    free_ = preset.value === 'free';
+    if (ratioSelect) $('#ratiobox', main).hidden = !free_;
+    const zoomRow = zoom.closest('.zoom');
+    if (zoomRow) zoomRow.hidden = free_;
+    let values = free_ ? [600, 600, 8192] : PRESETS[preset.value];
     $('#custom', main).hidden = !!values;
     ui.clear();
     const centimetres = !values && unit && unit.value === 'cm';
@@ -638,7 +692,8 @@ TOOLS.crop = main => {
     cv.width = Math.round(W * view);
     cv.height = Math.round(H * view);
     cv.style.width = Math.max(60, Math.min(460, Math.round(420 * W / H))) + 'px';
-    $('#spec', main).textContent = `${W} × ${H} px · ${least ? `${least} to ${limit} KB` : `up to ${limit} KB`} · JPG${dpi ? ` · ${dpi} DPI` : ''}`;
+    $('#spec', main).textContent = free_ ? 'Drag a box over the part you want to keep.'
+      : `${W} × ${H} px · ${least ? `${least} to ${limit} KB` : `up to ${limit} KB`} · JPG${dpi ? ` · ${dpi} DPI` : ''}`;
     reset();
   }
   function setZoom(z) {
@@ -668,10 +723,11 @@ TOOLS.crop = main => {
       if (id !== loadId) return;
       img = next;
       name = stem(files[0].name);
+      type = /png|gif|webp/i.test(files[0].type) ? 'image/png' : 'image/jpeg';
       editor.hidden = false;
       turnButton.disabled = go.disabled = false;
       reset();
-      ui.say('Drag the picture to place it, then press “Create file”.');
+      ui.say(free_ ? 'Drag a corner to resize the box, or drag inside it to move it.' : 'Drag the picture to place it, then press “Create file”.');
     } catch (e) { ui.say(explain(e), true); }
   });
   turnButton.onclick = async () => {
@@ -684,6 +740,410 @@ TOOLS.crop = main => {
     reset();
   };
   zoom.oninput = () => setZoom(Number(zoom.value));
+  if (ratioSelect) ratioSelect.onchange = () => { if (img) { freshBox(); paint(); } };
+  const point = e => {
+    const r = cv.getBoundingClientRect();
+    return {x: clamp((e.clientX - r.left - cv.clientLeft) / cv.clientWidth * img.width, 0, img.width),
+      y: clamp((e.clientY - r.top - cv.clientTop) / cv.clientHeight * img.height, 0, img.height)};
+  };
+  // Resizes from the fixed corner `a` towards the pointer, keeping the chosen shape.
+  function stretch(a, p) {
+    const sx = p.x < a.x ? -1 : 1, sy = p.y < a.y ? -1 : 1, r = ratio();
+    let w = Math.abs(p.x - a.x), h = Math.abs(p.y - a.y);
+    const roomX = sx < 0 ? a.x : img.width - a.x, roomY = sy < 0 ? a.y : img.height - a.y;
+    if (r) { w = Math.min(Math.max(w, h * r), roomX, roomY * r); h = w / r; }
+    w = Math.max(1, w);
+    h = Math.max(1, h);
+    box = {x: sx < 0 ? a.x - w : a.x, y: sy < 0 ? a.y - h : a.y, w, h};
+  }
+  cv.onpointerdown = e => {
+    drag = {x: e.clientX, y: e.clientY};
+    cv.setPointerCapture(e.pointerId);
+    if (!free_ || !img) return;
+    const p = point(e), grab = 20 * img.width / cv.clientWidth;
+    const xs = [box.x, box.x + box.w], ys = [box.y, box.y + box.h];
+    const i = Math.abs(p.x - xs[0]) < Math.abs(p.x - xs[1]) ? 0 : 1, j = Math.abs(p.y - ys[0]) < Math.abs(p.y - ys[1]) ? 0 : 1;
+    if (Math.abs(p.x - xs[i]) < grab && Math.abs(p.y - ys[j]) < grab) drag.anchor = {x: xs[1 - i], y: ys[1 - j]};
+    else if (p.x > xs[0] && p.x < xs[1] && p.y > ys[0] && p.y < ys[1]) drag.move = true;
+    else drag.anchor = p;
+  };
+  cv.onpointermove = e => {
+    if (!drag || !img) return;
+    if (free_) {
+      if (drag.anchor) stretch(drag.anchor, point(e));
+      else {
+        const k = img.width / cv.clientWidth;
+        box.x = clamp(box.x + (e.clientX - drag.x) * k, 0, img.width - box.w);
+        box.y = clamp(box.y + (e.clientY - drag.y) * k, 0, img.height - box.h);
+        drag.x = e.clientX;
+        drag.y = e.clientY;
+      }
+      paint();
+      return;
+    }
+    const by = W / cv.clientWidth;
+    x += (e.clientX - drag.x) * by;
+    y += (e.clientY - drag.y) * by;
+    drag = {x: e.clientX, y: e.clientY};
+    paint();
+  };
+  cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+  cv.onkeydown = e => {
+    if (!img) return;
+    const step = Math.max(1, (free_ ? img.width : W) / 100);
+    const move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
+    const grow = e.key === '+' || e.key === '=' ? 1 : e.key === '-' ? -1 : 0;
+    if (free_) {
+      if (move) { e.preventDefault(); box.x = clamp(box.x + move[0], 0, img.width - box.w); box.y = clamp(box.y + move[1], 0, img.height - box.h); paint(); }
+      if (grow) {
+        const k = Math.min(1 + grow * .05, img.width / box.w, img.height / box.h);
+        box.w *= k;
+        box.h *= k;
+        box.x = clamp(box.x, 0, img.width - box.w);
+        box.y = clamp(box.y, 0, img.height - box.h);
+        paint();
+      }
+      return;
+    }
+    if (move) { e.preventDefault(); x += move[0]; y += move[1]; paint(); }
+    if (grow) setZoom(Number(zoom.value) + grow * .1);
+  };
+  const jpegBytes = async blob => new Uint8Array(await blob.arrayBuffer());
+  go.onclick = async () => {
+    if (!img || !valid) return ui.say(img ? 'Fix the size settings first.' : 'Choose an image first.', true);
+    ui.clear();
+    try {
+      if (free_) {
+        const bx = Math.round(box.x), by = Math.round(box.y);
+        const w = Math.max(1, Math.min(img.width - bx, Math.round(box.w))), h = Math.max(1, Math.min(img.height - by, Math.round(box.h)));
+        const c = canvasOf(w, h), t = c.getContext('2d');
+        if (type === 'image/jpeg') { t.fillStyle = '#fff'; t.fillRect(0, 0, w, h); }
+        t.drawImage(img, -bx, -by);
+        const out = await encode(c, type, .95);
+        ui.add(out, `${name}-cropped.${EXT[type]}`, `${w} × ${h} px · ${size(out.size)}`);
+        ui.say('Your file is ready.');
+        return;
+      }
+      const picture = output();
+      const blob = await fit(picture, 'image/jpeg', limit * 1024, .05);
+      if (!blob) throw new Oops(`This picture cannot get under ${limit} KB at ${W} × ${H} px. Raise the limit.`);
+      let bytes = await jpegBytes(blob);
+      if (dpi) bytes = withDpi(bytes, dpi);
+      if (least) bytes = padded(bytes, Math.min(limit * 1024, Math.round(least * 1024 * 1.03)));
+      const made = new Blob([bytes], {type: 'image/jpeg'});
+      ui.add(made, `${name}-${W}x${H}.jpg`, `${W} × ${H} px · ${size(made.size)}`);
+      ui.say('Your file is ready.');
+    } catch (e) { ui.say(explain(e), true); }
+  };
+  turnButton.disabled = go.disabled = true;
+  choose();
+};
+
+/* ---------- passport and ID photos ---------- */
+// Sizes are in millimetres. `head` is the chin-to-crown height the document asks for.
+const DOCS = {
+  us: {w: 50.8, h: 50.8, head: [25, 35], top: .36, noEdit: true, rule: 'US rules: plain white or off-white background. Do not change the photo with software, filters or AI.'},
+  uk: {w: 35, h: 45, head: [29, 34], top: .4, noEdit: true, rule: 'UK rules: plain cream or light grey background, and no computer editing.'},
+  schengen: {w: 35, h: 45, head: [32, 36], top: .38, rule: 'Schengen visa: plain light background, face straight to the camera.'},
+  canada: {w: 50, h: 70, head: [31, 36], top: .4, noEdit: true, rule: 'Canada asks for an unaltered photo taken by a commercial photographer. A home print is not accepted.'},
+  australia: {w: 35, h: 45, head: [32, 36], top: .38, noEdit: true, rule: 'Australia: plain white or light grey background and no retouching. Inkjet prints are not accepted.'},
+  japan: {w: 35, h: 45, head: [32, 36], top: .38, rule: 'Japan: plain background with no shadows.'},
+  china: {w: 33, h: 48, head: [28, 33], top: .26, rule: 'China visa: white background.'},
+  india: {w: 50.8, h: 50.8, head: [25, 35], top: .36, rule: 'India visa or OCI: plain white or off-white background, no retouching.'}
+};
+const FACE_BASE = BASE + 'vendor/face/';
+let faceKit = null;
+// The face finder and background cutter are about 13 MB, so they load the first time a photo is added.
+function loadFaceKit() {
+  return faceKit || (faceKit = (async () => {
+    if (location.protocol === 'file:') throw new Error('not available from a file');
+    const vision = await import(FACE_BASE + 'vision.js');
+    const files = await vision.FilesetResolver.forVisionTasks(FACE_BASE + 'wasm');
+    // The models travel as base64 inside JSON, a file type every host serves.
+    const options = async (name, more) => {
+      const answer = await fetch(FACE_BASE + name + '.json');
+      if (!answer.ok) throw new Error('model ' + name + ': ' + answer.status);
+      const text = atob((await answer.json()).data), bytes = new Uint8Array(text.length);
+      for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+      return Object.assign({baseOptions: {modelAssetBuffer: bytes, delegate: 'CPU'}, runningMode: 'IMAGE'}, more);
+    };
+    return {
+      faces: await vision.FaceLandmarker.createFromOptions(files, await options('face', {numFaces: 2})),
+      cutter: await vision.ImageSegmenter.createFromOptions(files, await options('selfie', {outputConfidenceMasks: true, outputCategoryMask: false}))
+    };
+  })().catch(e => { faceKit = null; throw e; }));
+}
+
+// Where the face is, and which pixels belong to the person, for one picture.
+async function readFace(img) {
+  const kit = await loadFaceKit();
+  const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+  const small = canvasOf(Math.round(img.width * k), Math.round(img.height * k));
+  small.getContext('2d').drawImage(img, 0, 0, small.width, small.height);
+  const marks = kit.faces.detect(small).faceLandmarks;
+  const result = kit.cutter.segment(small);
+  const mask = result.confidenceMasks[0], sure = mask.getAsFloat32Array().slice(), mw = mask.width, mh = mask.height;
+  if (result.close) result.close();
+  const cut = canvasOf(mw, mh), c = cut.getContext('2d'), data = c.createImageData(mw, mh);
+  for (let i = 0; i < sure.length; i++) {
+    const t = Math.min(1, Math.max(0, (sure[i] - .3) / .4));
+    data.data[i * 4 + 3] = Math.round(255 * t * t * (3 - 2 * t));
+  }
+  c.putImageData(data, 0, 0);
+  const person = canvasOf(img.width, img.height), p = person.getContext('2d');
+  p.drawImage(img, 0, 0);
+  p.globalCompositeOperation = 'destination-in';
+  p.imageSmoothingQuality = 'high';
+  p.drawImage(cut, 0, 0, img.width, img.height);
+  if (marks.length !== 1) return {person, faces: marks.length};
+  const at = i => ({x: marks[0][i].x * img.width, y: marks[0][i].y * img.height});
+  const left = at(33), right = at(263), chin = at(152);
+  const tilt = Math.atan2(right.y - left.y, right.x - left.x);
+  // Turn the points level about the picture's centre.
+  const cos = Math.cos(-tilt), sin = Math.sin(-tilt), cx = img.width / 2, cy = img.height / 2;
+  const level = q => ({x: cos * (q.x - cx) - sin * (q.y - cy), y: sin * (q.x - cx) + cos * (q.y - cy)});
+  const mid = {x: (left.x + right.x) / 2, y: (left.y + right.y) / 2};
+  const eye = level(mid), jaw = level(chin), half = jaw.y - eye.y;
+  // The eyes sit about halfway down the head. The cut-out gives a closer figure for the top when it agrees.
+  let crown = eye.y - half;
+  const span = Math.hypot(right.x - left.x, right.y - left.y) * .5;
+  const x0 = Math.max(0, Math.floor((mid.x - span) / img.width * mw)), x1 = Math.min(mw - 1, Math.ceil((mid.x + span) / img.width * mw));
+  for (let y = 0; y < mh; y++) {
+    let hit = false;
+    for (let x = x0; x <= x1; x++) if (sure[y * mw + x] > .5) { hit = true; break; }
+    if (hit) {
+      const top = level({x: mid.x, y: y / mh * img.height}).y;
+      if (top > eye.y - half * 1.3 && top < eye.y - half * .8) crown = top;
+      break;
+    }
+  }
+  return {person, faces: 1, tilt: -tilt, eye, crown, head: jaw.y - crown};
+}
+
+// Brightness and contrast, done by hand so every browser gives the same result.
+function tone(ctx, w, h, bright, contrast) {
+  if (!bright && !contrast) return;
+  const data = ctx.getImageData(0, 0, w, h), d = data.data, gain = 1 + contrast / 100;
+  const table = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) table[v] = (v - 128) * gain + 128 + bright;
+  for (let i = 0; i < d.length; i += 4) { d[i] = table[d[i]]; d[i + 1] = table[d[i + 1]]; d[i + 2] = table[d[i + 2]]; }
+  ctx.putImageData(data, 0, 0);
+}
+
+TOOLS.passport = main => {
+  const ui = makeUi(main);
+  const cv = $('#crop', main), ctx = cv.getContext('2d'), go = $('#go', main), editor = $('#editor', main);
+  const doc = $('#doc', main), bg = $('#bg', main), zoom = $('#zoom', main), straight = $('#straight', main);
+  const bright = $('#bright', main), contrast = $('#contrast', main), guides = $('#guides', main);
+  const autoButton = $('#autofit', main), turnButton = $('#turn', main), resetButton = $('#reset', main);
+  const headNote = $('#headcheck', main);
+  const active = [autoButton, turnButton, resetButton, zoom, straight, bright, contrast, go];
+  let spec = DOCS.us, W = 600, H = 600, view = 1, valid = true;
+  let img = null, face = null, finding = null, name = '', scale = 1, x = 300, y = 300, turn = 0, drag = null, loadId = 0, queued = false;
+  const px = mm => Math.round(mm / 25.4 * 300);
+  const cover = () => Math.max(W / img.width, H / img.height);
+
+  // Draws the framed photo into a canvas that is `m` times the final pixel size.
+  function compose(target, m) {
+    const t = target.getContext('2d');
+    const swap = bg.value !== 'keep' && face;
+    t.setTransform(1, 0, 0, 1, 0, 0);
+    t.fillStyle = swap ? bg.value : '#fff';
+    t.fillRect(0, 0, target.width, target.height);
+    t.imageSmoothingQuality = 'high';
+    t.translate(x * m, y * m);
+    t.rotate(turn * Math.PI / 180);
+    t.scale(scale * m, scale * m);
+    t.drawImage(swap ? face.person : img, -img.width / 2, -img.height / 2);
+    t.setTransform(1, 0, 0, 1, 0, 0);
+    tone(t, target.width, target.height, Number(bright.value), Number(contrast.value));
+  }
+  function output() {
+    let m = 1;
+    while (m < 8 && m * 2 * scale <= 1 && W * m * 2 * H * m * 2 <= MAX_PIXELS) m *= 2;
+    let c = canvasOf(W * m, H * m);
+    compose(c, m);
+    while (m > 1) {
+      m /= 2;
+      const half = canvasOf(W * m, H * m), h = half.getContext('2d');
+      h.imageSmoothingQuality = 'high';
+      h.drawImage(c, 0, 0, half.width, half.height);
+      c = half;
+    }
+    return c;
+  }
+  function headRange() {
+    return spec.head || [spec.h * .68, spec.h * .8];
+  }
+  function guide() {
+    const perMm = cv.height / spec.h, [low, high] = headRange(), mid = (low + high) / 2;
+    const top = (spec.h - mid) * spec.top * perMm, cx = cv.width / 2;
+    ctx.save();
+    ctx.lineWidth = Math.max(1.5, cv.width / 260);
+    ctx.fillStyle = 'rgba(183,250,12,.22)';
+    ctx.fillRect(cv.width * .18, top + low * perMm, cv.width * .64, (high - low) * perMm);
+    ctx.setLineDash([cv.width / 50, cv.width / 70]);
+    const line = (from, to) => {
+      ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.stroke();
+      ctx.lineDashOffset = cv.width / 50; ctx.strokeStyle = '#b7fa0c'; ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.stroke();
+      ctx.lineDashOffset = 0;
+    };
+    line([cv.width * .18, top], [cv.width * .82, top]);
+    line([cx, 0], [cx, cv.height]);
+    ctx.beginPath();
+    ctx.ellipse(cx, top + mid * perMm / 2, mid * perMm * .37, mid * perMm / 2, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = '#b7fa0c';
+    ctx.stroke();
+    ctx.restore();
+  }
+  function report() {
+    headNote.classList.remove('bad', 'good');
+    if (!img) { headNote.textContent = ''; return; }
+    if (!face || !face.head) {
+      headNote.textContent = face && face.faces > 1 ? 'More than one face found. Use a photo of one person.'
+        : face ? 'No face found. Place your head inside the oval by hand.' : '';
+      return;
+    }
+    const mm = face.head * scale / H * spec.h, [low, high] = headRange();
+    const ok = mm >= low - .3 && mm <= high + .3;
+    const range = spec.head ? `${low} to ${high} mm` : 'the usual range';
+    headNote.textContent = `Head height about ${mm.toFixed(0)} mm: ${ok ? 'within ' : mm < low ? 'too small for ' : 'too large for '}${range}.`;
+    headNote.classList.add(ok ? 'good' : 'bad');
+  }
+  function paint(keep) {
+    if (queued) return;
+    queued = true;
+    if (!keep) ui.clear();
+    requestAnimationFrame(() => {
+      queued = false;
+      if (!img || !valid) return;
+      compose(cv, view);
+      if (guides.checked) guide();
+      report();
+    });
+  }
+  function center() {
+    turn = 0;
+    straight.value = 0;
+    zoom.value = 1;
+    scale = cover();
+    x = W / 2;
+    y = H / 2;
+    paint();
+  }
+  function autoFit() {
+    if (!face || !face.head) return false;
+    const [low, high] = headRange(), mid = (low + high) / 2, headPx = mid / spec.h * H;
+    turn = Math.max(-15, Math.min(15, face.tilt * 180 / Math.PI));
+    straight.value = turn;
+    scale = headPx / face.head;
+    x = W / 2 - scale * face.eye.x;
+    y = (H - headPx) * spec.top - scale * face.crown;
+    zoom.value = scale / cover();
+    paint();
+    return true;
+  }
+  function choose() {
+    const value = doc.value;
+    const sizeOnly = /^mm(\d+)x(\d+)$/.exec(value);
+    $('#custom', main).hidden = value !== 'custom';
+    ui.clear();
+    valid = true;
+    if (DOCS[value]) spec = DOCS[value];
+    else {
+      const w = sizeOnly ? (value === 'mm51x51' ? 50.8 : Number(sizeOnly[1])) : Number($('#cw', main).value);
+      const h = sizeOnly ? (value === 'mm51x51' ? 50.8 : Number(sizeOnly[2])) : Number($('#ch', main).value);
+      if (!(w >= 20 && w <= 100 && h >= 20 && h <= 120)) { valid = false; return ui.say('Use a width of 20 to 100 mm and a height of 20 to 120 mm.', true); }
+      spec = {w, h, top: .38, rule: 'Check the size, head height and background rules on the official page for your document.'};
+      if (value === 'mm35x45') spec.head = [32, 36];
+      if (value === 'mm51x51') spec.head = [25, 35];
+    }
+    W = px(spec.w);
+    H = px(spec.h);
+    view = Math.max(1, Math.min(4, 720 / H));
+    cv.width = Math.round(W * view);
+    cv.height = Math.round(H * view);
+    cv.style.width = Math.round(Math.min(360, 420 * W / H)) + 'px';
+    const mm = n => Math.round(n);
+    $('#spec', main).textContent = `${mm(spec.w)} × ${mm(spec.h)} mm · ${W} × ${H} px · 300 DPI` + (spec.head ? ` · head ${spec.head[0]} to ${spec.head[1]} mm` : '');
+    ruleText();
+    if (img && !autoFit()) center();
+  }
+  function ruleText() {
+    const changed = bg.value !== 'keep';
+    const node = $('#rule', main);
+    node.textContent = spec.rule + (spec.noEdit && changed ? ' A changed background is likely to be rejected for this document.' : '');
+    node.classList.toggle('warn', !!(spec.noEdit && changed));
+  }
+  async function find() {
+    const id = loadId, source = img;
+    ui.say('Finding your face… (the first time takes a little longer)');
+    autoButton.disabled = true;
+    try {
+      const found = await readFace(source);
+      if (id !== loadId || source !== img) return;
+      face = found;
+      autoButton.disabled = false;
+      if (autoFit()) ui.say('Your face is placed. Check it, then press “Create photo”.');
+      else { paint(); ui.say('Place your head inside the oval, then press “Create photo”.'); }
+    } catch (e) {
+      console.warn(e);
+      if (id !== loadId) return;
+      ui.say(location.protocol === 'file:' ? 'Auto-fit and background change work on the online website. You can still place the photo by hand.'
+        : 'Auto-fit did not load. You can still place the photo by hand.', true);
+      bg.value = 'keep';
+      bg.disabled = true;
+    }
+  }
+  function use(next) {
+    img = next;
+    face = null;
+    bg.disabled = false;
+    editor.hidden = false;
+    active.forEach(n => { n.disabled = false; });
+    center();
+    finding = find();
+  }
+  wireDrop($('#file', main), $('#drop', main), async files => {
+    const id = ++loadId;
+    try {
+      const next = await bitmap(files[0]);
+      if (id !== loadId) return;
+      name = stem(files[0].name);
+      use(next);
+    } catch (e) { ui.say(explain(e), true); }
+  });
+  doc.onchange = choose;
+  $('#cw', main).onchange = $('#ch', main).onchange = choose;
+  bg.onchange = () => { ruleText(); paint(); };
+  autoButton.onclick = () => { if (!autoFit()) report(); };
+  turnButton.onclick = async () => {
+    const c = canvasOf(img.height, img.width), t = c.getContext('2d');
+    t.translate(c.width, 0);
+    t.rotate(Math.PI / 2);
+    t.drawImage(img, 0, 0);
+    loadId++;
+    use(await createImageBitmap(c));
+  };
+  resetButton.onclick = () => { bright.value = contrast.value = 0; bg.value = 'keep'; ruleText(); center(); };
+  function setScale(z) {
+    z = Math.min(Number(zoom.max), Math.max(Number(zoom.min), z));
+    zoom.value = z;
+    const next = cover() * z;
+    x = W / 2 - (W / 2 - x) * next / scale;
+    y = H / 2 - (H / 2 - y) * next / scale;
+    scale = next;
+    paint();
+  }
+  zoom.oninput = () => setScale(Number(zoom.value));
+  straight.oninput = () => {
+    const by = (Number(straight.value) - turn) * Math.PI / 180, dx = x - W / 2, dy = y - H / 2;
+    x = W / 2 + Math.cos(by) * dx - Math.sin(by) * dy; // turn about the middle of the frame
+    y = H / 2 + Math.sin(by) * dx + Math.cos(by) * dy;
+    turn = Number(straight.value);
+    paint();
+  };
+  bright.oninput = contrast.oninput = guides.onchange = () => paint();
   cv.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY}; cv.setPointerCapture(e.pointerId); };
   cv.onpointermove = e => {
     if (!drag || !img) return;
@@ -695,38 +1155,58 @@ TOOLS.crop = main => {
   };
   cv.onpointerup = cv.onpointercancel = () => { drag = null; };
   cv.onkeydown = e => {
+    if (!img) return;
     const step = Math.max(1, W / 100);
     const move = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
     if (move) { e.preventDefault(); x += move[0]; y += move[1]; paint(); }
-    if (e.key === '+' || e.key === '=') setZoom(Number(zoom.value) + .1);
-    if (e.key === '-') setZoom(Number(zoom.value) - .1);
+    if (e.key === '+' || e.key === '=') setScale(Number(zoom.value) + .05);
+    if (e.key === '-') setScale(Number(zoom.value) - .05);
   };
+
+  const PAPERS = {'4x6': [1800, 1200, '4 × 6 in', '4x6in'], '5x7': [2100, 1500, '5 × 7 in', '5x7in'], a4: [3508, 2480, 'A4', 'A4'], letter: [3300, 2550, 'US Letter', 'Letter']};
   const jpegBytes = async blob => new Uint8Array(await blob.arrayBuffer());
   go.onclick = async () => {
-    if (!img || !valid) return ui.say(img ? 'Fix the size settings first.' : 'Choose an image first.', true);
-    ui.clear();
+    if (!img || !valid) return ui.say(img ? 'Fix the size settings first.' : 'Choose a photo first.', true);
+    go.disabled = true;
     try {
-      const picture = output();
-      const blob = await fit(picture, 'image/jpeg', limit * 1024, .05);
-      if (!blob) throw new Oops(`This picture cannot get under ${limit} KB at ${W} × ${H} px. Raise the limit.`);
-      let bytes = await jpegBytes(blob);
-      if (dpi) bytes = withDpi(bytes, dpi);
-      if (least) bytes = padded(bytes, Math.min(limit * 1024, Math.round(least * 1024 * 1.03)));
-      const made = new Blob([bytes], {type: 'image/jpeg'});
-      ui.add(made, `${name}-${W}x${H}.jpg`, `${W} × ${H} px · ${size(made.size)}`);
-      let note = 'Your file is ready.';
-      if (sheetBox && sheetBox.checked) {
-        const sheet = printSheet(picture);
+      await finding; // so a chosen background is in place
+      ui.clear();
+      const picture = output(), type = $('#format', main).value, kb = Number($('#limit', main).value) || 0;
+      if (kb && kb < 10) throw new Oops('Use at least 10 KB, or leave the box empty.');
+      let blob;
+      if (type === 'image/png') {
+        blob = await encode(picture, type);
+        if (kb && blob.size > kb * 1024) throw new Oops(`A PNG of this photo is ${size(blob.size)}. Choose JPG to fit under ${kb} KB.`);
+        blob = new Blob([await blob.arrayBuffer()], {type});
+      } else {
+        const fitted = await fit(picture, type, kb ? kb * 1024 : 8 * 1048576, .05);
+        if (!fitted) throw new Oops(`This photo cannot get under ${kb} KB. Raise the limit.`);
+        blob = new Blob([withDpi(await jpegBytes(fitted), 300)], {type});
+      }
+      ui.add(blob, `${name}-${W}x${H}.${EXT[type]}`, `${W} × ${H} px · ${size(blob.size)}`);
+      let note = 'Your photo is ready.';
+      const paper = PAPERS[$('#paper', main).value];
+      if (paper) {
+        const [long, short, label, tag] = paper, sheet = printSheet(picture, long, short);
         if (sheet) {
-          const page = new Blob([withDpi(await jpegBytes(await encode(sheet.canvas, 'image/jpeg', .92)), 300)], {type: 'image/jpeg'});
-          ui.add(page, `${name}-print-4x6in.jpg`, `${sheet.count} ${sheet.count === 1 ? 'copy' : 'copies'} on 4 × 6 in paper · ${size(page.size)}`);
-          note = 'Your files are ready. Print the sheet at actual size (100%).';
-        } else note = 'This photo size is too large for a 4 × 6 in sheet, so only the photo was made.';
+          const flat = await jpegBytes(await encode(sheet.canvas, 'image/jpeg', .92));
+          const copies = `${sheet.count} ${sheet.count === 1 ? 'copy' : 'copies'} on ${label}`;
+          const page = new Blob([withDpi(flat.slice(), 300)], {type: 'image/jpeg'});
+          ui.add(page, `${name}-print-${tag}.jpg`, `${copies} · ${size(page.size)}`);
+          await need('pdf-lib');
+          const pdf = await window.PDFLib.PDFDocument.create();
+          const pw = sheet.canvas.width * .24, ph = sheet.canvas.height * .24; // 300 DPI pixels to PDF points
+          pdf.addPage([pw, ph]).drawImage(await pdf.embedJpg(flat), {x: 0, y: 0, width: pw, height: ph});
+          const bytes = await pdf.save();
+          ui.add(new Blob([bytes], {type: 'application/pdf'}), `${name}-print-${tag}.pdf`, `${copies}, true-size PDF · ${size(bytes.length)}`);
+          note = 'Your files are ready. Print the sheet at actual size (100%), not “fit to page”.';
+        } else note = 'This size is too large for that paper, so only the photo was made.';
       }
       ui.say(note);
     } catch (e) { ui.say(explain(e), true); }
+    finally { go.disabled = false; }
   };
-  turnButton.disabled = go.disabled = true;
+  active.forEach(n => { n.disabled = true; });
   choose();
 };
 
@@ -802,7 +1282,7 @@ TOOLS['jpg-pdf'] = main => {
   }
   fileTool(main, {kind: 'image', multiple: true, ordered: true, async run(files, ui) {
     await need('pdf-lib');
-    const paper = $('#page', main).value, margin = Number($('#margin', main).value);
+    const paper = $('#page', main).value, margin = Number($('#margin', main).value), orient = $('#orient', main).value;
     const doc = await window.PDFLib.PDFDocument.create();
     for (const [i, f] of files.entries()) {
       ui.say(`Adding ${i + 1} of ${files.length}…`);
@@ -817,7 +1297,7 @@ TOOLS['jpg-pdf'] = main => {
         ph = h + margin * 2;
       } else {
         [pw, ph] = PAPER[paper];
-        if (image.width > image.height) [pw, ph] = [ph, pw];
+        if (orient === 'landscape' || (orient === 'auto' && image.width > image.height)) [pw, ph] = [ph, pw];
         const s = Math.min((pw - margin * 2) / image.width, (ph - margin * 2) / image.height);
         w = image.width * s;
         h = image.height * s;
@@ -847,13 +1327,89 @@ TOOLS.merge = main => {
   }});
 };
 
+/* Small pictures of the pages. Clicking them fills the Pages box, so nobody has to count. */
+async function openWithPdfjs(file) {
+  await need('pdfjs');
+  const task = window.pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false,
+    // Character maps and base fonts, needed for some Chinese, Japanese and Korean files.
+    cMapUrl: BASE + 'vendor/cmaps/', cMapPacked: true, standardFontDataUrl: BASE + 'vendor/standard_fonts/'});
+  try { return {task, pdf: await task.promise}; }
+  catch (e) {
+    task.destroy();
+    if (e.name === 'PasswordException') throw new Oops(`${file.name} is password protected. Remove the password, then try again.`);
+    throw new Oops(`${file.name} is damaged or is not a PDF.`);
+  }
+}
+const THUMBS = 80;
+function ranges(numbers) {
+  const out = [];
+  for (let i = 0; i < numbers.length; i++) {
+    let j = i;
+    while (numbers[j + 1] === numbers[j] + 1) j++;
+    out.push(j > i ? `${numbers[i]}-${numbers[j]}` : String(numbers[i]));
+    i = j;
+  }
+  return out.join(', ');
+}
+function pagePicker(main) {
+  const box = $('#picker', main), input = $('#range', main);
+  let run = 0, total = 0;
+  const chosen = () => { try { return new Set(parsePages(input.value, total)); } catch { return new Set(); } };
+  const mark = () => {
+    const set = input.value.trim() ? chosen() : new Set();
+    box.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', set.has(i)));
+  };
+  input.addEventListener('input', mark);
+  return async function show(file) {
+    const id = ++run;
+    box.textContent = '';
+    box.hidden = true;
+    total = 0;
+    if (!file) return;
+    input.value = '';
+    let opened;
+    try { opened = await openWithPdfjs(file); } catch (e) { console.warn(e); return; } // the tool itself explains bad files
+    try {
+      if (id !== run) return;
+      total = opened.pdf.numPages;
+      box.hidden = false;
+      for (let n = 1; n <= Math.min(total, THUMBS) && id === run; n++) {
+        const page = await opened.pdf.getPage(n), natural = page.getViewport({scale: 1});
+        const viewport = page.getViewport({scale: 150 / Math.max(natural.width, natural.height)});
+        const canvas = canvasOf(Math.max(1, Math.floor(viewport.width)), Math.max(1, Math.floor(viewport.height)));
+        await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise;
+        page.cleanup();
+        if (id !== run) return;
+        const button = el('button', {type: 'button', className: 'thumb'}, canvas, el('span', {textContent: n}));
+        button.setAttribute('aria-label', `Page ${n}`);
+        button.setAttribute('aria-pressed', chosen().has(n - 1) && !!input.value.trim());
+        button.onclick = () => {
+          const set = input.value.trim() ? chosen() : new Set();
+          set.has(n - 1) ? set.delete(n - 1) : set.add(n - 1);
+          input.value = ranges([...set].sort((a, b) => a - b).map(i => i + 1));
+          mark();
+        };
+        box.append(button);
+      }
+      if (total > THUMBS && id === run) box.append(el('p', {className: 'note', textContent: `Previews show the first ${THUMBS} pages. Type higher page numbers in the box.`}));
+    } catch (e) { console.warn(e); }
+    finally { opened.task.destroy(); }
+  };
+}
+
 TOOLS.split = main => {
-  const mode = $('#mode', main), count = $('#count', main);
+  const mode = $('#mode', main), count = $('#count', main), show = pagePicker(main);
   let probe = 0;
-  mode.onchange = () => { $('#rangebox', main).hidden = mode.value !== 'extract'; };
+  mode.onchange = () => {
+    $('#rangebox', main).hidden = mode.value !== 'extract' && mode.value !== 'remove';
+    $('#everybox', main).hidden = mode.value !== 'every';
+    $('#picker', main).classList.toggle('off', mode.value === 'every' || mode.value === 'each');
+    $('#picker', main).classList.toggle('cut', mode.value === 'remove');
+  };
   fileTool(main, {kind: 'pdf', multiple: false, async onChange(files, ui) {
     const id = ++probe;
     count.textContent = '';
+    show(files[0]);
     if (!files.length) return;
     try {
       const doc = await openPdf(files[0]);
@@ -867,23 +1423,34 @@ TOOLS.split = main => {
       const bytes = await savePdf(doc);
       ui.add(pdfBlob(bytes), name, `${plural(indices.length, 'page')} · ${size(bytes.length)}`);
     };
-    if (mode.value === 'extract') {
-      await make(parsePages($('#range', main).value, total), `${stem(f.name)}-pages.pdf`);
+    if (mode.value === 'extract' || mode.value === 'remove') {
+      let pages = parsePages($('#range', main).value, total);
+      if (mode.value === 'remove') {
+        const gone = new Set(pages);
+        pages = [...Array(total).keys()].filter(i => !gone.has(i));
+        if (!pages.length) throw new Oops('That would remove every page. Leave at least one.');
+      }
+      await make(pages, `${stem(f.name)}-pages.pdf`);
       ui.say('Your new PDF is ready.');
       return;
     }
-    if (total > 300) throw new Oops('Saving every page works for up to 300 pages. Extract a range instead.');
-    for (let i = 0; i < total; i++) {
-      ui.say(`Saving page ${i + 1} of ${total}…`);
+    const step = mode.value === 'every' ? Math.round(Number($('#every', main).value)) : 1;
+    if (!(step >= 1)) throw new Oops('Enter how many pages each file should have.');
+    const parts = Math.ceil(total / step);
+    if (parts > 300) throw new Oops('This would make more than 300 files. Use more pages in each file.');
+    for (let i = 0; i < parts; i++) {
+      ui.say(`Saving file ${i + 1} of ${parts}…`);
       if (i % 5 === 0) await pause();
-      await make([i], `${stem(f.name)}-page-${i + 1}.pdf`);
+      const from = i * step, pages = [...Array(Math.min(step, total - from)).keys()].map(n => from + n);
+      await make(pages, `${stem(f.name)}-${step === 1 ? 'page' : 'part'}-${i + 1}.pdf`);
     }
-    await ui.finish(`Done. ${plural(total, 'file')} ready.`);
+    await ui.finish(`Done. ${plural(parts, 'file')} ready.`);
   }});
 };
 
 TOOLS.rotate = main => {
-  fileTool(main, {kind: 'pdf', multiple: false, async run(files, ui) {
+  const show = pagePicker(main);
+  fileTool(main, {kind: 'pdf', multiple: false, onChange: files => show(files[0]), async run(files, ui) {
     const f = files[0], doc = await openPdf(f), pages = doc.getPages();
     const text = $('#range', main).value.trim(), angle = Number($('#angle', main).value);
     const chosen = new Set(text ? parsePages(text, pages.length) : pages.map((p, i) => i));
@@ -898,71 +1465,93 @@ TOOLS['pdf-jpg'] = main => {
   fileTool(main, {kind: 'pdf', multiple: false, async run(files, ui) {
     const f = files[0];
     ui.say('Opening the PDF…');
-    await need('pdfjs');
-    const task = window.pdfjsLib.getDocument({data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false,
-      // Character maps and base fonts, needed for some Chinese, Japanese and Korean files.
-      cMapUrl: BASE + 'vendor/cmaps/', cMapPacked: true, standardFontDataUrl: BASE + 'vendor/standard_fonts/'});
+    const {task, pdf} = await openWithPdfjs(f);
     try {
-      let pdf;
-      try { pdf = await task.promise; }
-      catch (e) {
-        if (e.name === 'PasswordException') throw new Oops(`${f.name} is password protected. Remove the password, then try again.`);
-        throw new Oops(`${f.name} is damaged or is not a PDF.`);
-      }
-      if (pdf.numPages > 150) throw new Oops('This tool converts up to 150 pages at a time. Split the PDF first.');
-      const wanted = Number($('#quality', main).value);
-      for (let n = 1; n <= pdf.numPages; n++) {
-        ui.say(`Converting page ${n} of ${pdf.numPages}…`);
+      const text = $('#range', main).value.trim(), type = $('#format', main).value;
+      const wanted = text ? parsePages(text, pdf.numPages).map(i => i + 1) : [...Array(pdf.numPages).keys()].map(i => i + 1);
+      if (wanted.length > 150) throw new Oops('This tool converts up to 150 pages at a time. Choose a range of pages.');
+      const quality = Number($('#quality', main).value);
+      for (const [k, n] of wanted.entries()) {
+        ui.say(`Converting page ${k + 1} of ${wanted.length}…`);
         await pause();
         const page = await pdf.getPage(n), natural = page.getViewport({scale: 1});
-        const scale = Math.min(wanted, 6000 / Math.max(natural.width, natural.height));
+        const scale = Math.min(quality, 6000 / Math.max(natural.width, natural.height));
         const viewport = page.getViewport({scale});
         const canvas = canvasOf(Math.floor(viewport.width), Math.floor(viewport.height));
         await page.render({canvasContext: canvas.getContext('2d'), viewport}).promise;
-        const blob = await encode(canvas, 'image/jpeg', .92);
-        ui.add(blob, `${stem(f.name)}-page-${n}.jpg`, `${canvas.width} × ${canvas.height} px · ${size(blob.size)}`);
+        const blob = await encode(canvas, type, .92);
+        ui.add(blob, `${stem(f.name)}-page-${n}.${EXT[type]}`, `${canvas.width} × ${canvas.height} px · ${size(blob.size)}`);
         page.cleanup();
       }
-      await ui.finish(`Done. ${plural(pdf.numPages, 'image')} ready.`);
+      await ui.finish(`Done. ${plural(wanted.length, 'image')} ready.`);
     } finally { task.destroy(); }
   }});
 };
 
 TOOLS.qr = main => {
   const kind = $('#kind', main), canvas = $('#qr', main), links = $('#qrlinks', main), msg = makeUi(main);
-  let timer = 0, version = 0;
+  const logoInput = $('#logo', main), logoClear = $('#nologo', main);
+  let timer = 0, version = 0, logo = null;
+  const val = id => $('#' + id, main).value.trim();
   const escapeWifi = s => s.replace(/([\\;,:"])/g, '\\$1');
+  const escapeCard = s => s.replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+  const PANELS = {text: 'textfields', wifi: 'wififields', email: 'emailfields', phone: 'phonefields', sms: 'phonefields', whatsapp: 'phonefields', contact: 'contactfields'};
+  const ASK = {text: 'Type a link or some text.', wifi: 'Enter the network name.', email: 'Enter an email address.',
+    phone: 'Enter a phone number.', sms: 'Enter a phone number.', whatsapp: 'Enter the number with its country code.', contact: 'Enter a name.'};
   function content() {
-    if (kind.value !== 'wifi') return $('#text', main).value.trim();
-    const name = $('#ssid', main).value, security = $('#security', main).value;
-    if (!name) return '';
-    const password = security === 'nopass' ? '' : `P:${escapeWifi($('#password', main).value)};`;
-    return `WIFI:T:${security};S:${escapeWifi(name)};${password};`;
+    const type = kind.value;
+    if (type === 'text') return val('text');
+    if (type === 'wifi') {
+      const name = $('#ssid', main).value, security = $('#security', main).value;
+      if (!name) return '';
+      const password = security === 'nopass' ? '' : `P:${escapeWifi($('#password', main).value)};`;
+      return `WIFI:T:${security};S:${escapeWifi(name)};${password};`;
+    }
+    if (type === 'email') {
+      if (!val('email')) return '';
+      const query = [['subject', val('subject')], ['body', val('body')]].filter(p => p[1]).map(p => `${p[0]}=${encodeURIComponent(p[1])}`).join('&');
+      return `mailto:${val('email')}${query ? '?' + query : ''}`;
+    }
+    if (type === 'contact') {
+      const name = val('cname');
+      if (!name) return '';
+      const rows = [['TEL', val('ctel')], ['EMAIL', val('cemail')], ['ORG', val('corg')], ['URL', val('curl')]]
+        .filter(r => r[1]).map(r => `${r[0]}:${escapeCard(r[1])}`);
+      return ['BEGIN:VCARD', 'VERSION:3.0', `N:${escapeCard(name)};;;;`, `FN:${escapeCard(name)}`, ...rows, 'END:VCARD'].join('\n');
+    }
+    const number = val('phone').replace(/[^\d+]/g, '');
+    if (!/\d/.test(number)) return '';
+    if (type === 'phone') return `tel:${number}`;
+    if (type === 'sms') return val('smstext') ? `SMSTO:${number}:${val('smstext')}` : `SMSTO:${number}:`;
+    const note = val('smstext');
+    return `https://wa.me/${number.replace(/\D/g, '')}${note ? '?text=' + encodeURIComponent(note) : ''}`;
   }
   function luminance(hex) {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
     return .2126 * r + .7152 * g + .0722 * b;
   }
   async function render() {
-    const id = ++version;
-    $('#textfields', main).hidden = kind.value === 'wifi';
-    $('#wififields', main).hidden = kind.value !== 'wifi';
+    const id = ++version, type = kind.value;
+    for (const panel of new Set(Object.values(PANELS))) $('#' + panel, main).hidden = panel !== PANELS[type];
+    $('#smsbox', main).hidden = type === 'phone';
+    logoClear.hidden = !logo;
     try { await need('qrcode'); } catch (e) { return msg.say(explain(e), true); }
     if (id !== version) return;
     const data = content();
     free(links);
     canvas.hidden = !data;
-    if (!data) return msg.say(kind.value === 'wifi' ? 'Enter the network name.' : 'Type a link or some text.');
+    if (!data) return msg.say(ASK[type]);
     const make = window.qrcode;
     make.stringToBytes = make.stringToBytesFuncs['UTF-8'];
     let code;
-    try { code = make(0, 'M'); code.addData(data, 'Byte'); code.make(); }
+    // A logo hides part of the code, so it needs the strongest error correction.
+    try { code = make(0, logo ? 'H' : 'M'); code.addData(data, 'Byte'); code.make(); }
     catch { canvas.hidden = true; return msg.say('That is too much text for one QR code. Shorten it.', true); }
-    const color = $('#color', main).value, count = code.getModuleCount(), total = count + 8;
+    const color = $('#color', main).value, back = $('#back', main).value, count = code.getModuleCount(), total = count + 8;
     const cell = Math.max(1, Math.floor(Number($('#px', main).value) / total)), side = cell * total;
     canvas.width = canvas.height = side;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = back;
     ctx.fillRect(0, 0, side, side);
     ctx.fillStyle = color;
     let path = '';
@@ -973,7 +1562,17 @@ TOOLS.qr = main => {
         path += `M${c + 4} ${r + 4}h1v1h-1z`;
       }
     }
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#fff"/><path fill="${color}" d="${path}"/></svg>`;
+    let badge = '';
+    if (logo) {
+      const box = count * .24, k = box / Math.max(logo.width, logo.height), w = logo.width * k, h = logo.height * k;
+      const plate = box + 1.2, start = (total - plate) / 2, x = (total - w) / 2, y = (total - h) / 2;
+      ctx.fillStyle = back;
+      ctx.fillRect(start * cell, start * cell, plate * cell, plate * cell);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(logo.canvas, x * cell, y * cell, w * cell, h * cell);
+      badge = `<rect x="${start}" y="${start}" width="${plate}" height="${plate}" fill="${back}"/><image x="${x}" y="${y}" width="${w}" height="${h}" href="${logo.url}"/>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="${back}"/><path fill="${color}" d="${path}"/>${badge}</svg>`;
     let png;
     try { png = await encode(canvas, 'image/png'); } catch (e) { return msg.say(explain(e), true); }
     if (id !== version) return;
@@ -981,12 +1580,25 @@ TOOLS.qr = main => {
     links.append(
       saveLink(png, 'qr-code.png', 'Download PNG', msg.say),
       saveLink(new Blob([svg], {type: 'image/svg+xml'}), 'qr-code.svg', 'Download SVG', msg.say, 'btn alt'));
-    const pale = 1.05 / (luminance(color) + .05) < 4;
-    msg.say(pale ? 'This color is pale. Pick a darker one so phone cameras can read the code.' : `Ready. The PNG is ${side} × ${side} px.`, pale);
+    const dark = luminance(color), light = luminance(back);
+    const weak = dark >= light ? 'Make the code darker than the background, or many cameras cannot read it.'
+      : (light + .05) / (dark + .05) < 4 ? 'These colors are too close. Pick a darker code or a lighter background.' : '';
+    msg.say(weak || `Ready. The PNG is ${side} × ${side} px. Test it with your phone before printing.`, !!weak);
   }
-  main.querySelectorAll('#qrform input, #qrform select').forEach(field => {
-    field.oninput = () => { clearTimeout(timer); timer = setTimeout(render, 150); };
-  });
+  const later = () => { clearTimeout(timer); timer = setTimeout(render, 150); };
+  main.querySelectorAll('#qrform input:not([type=file]), #qrform select, #qrform textarea').forEach(field => { field.oninput = later; });
+  logoInput.onchange = async () => {
+    const file = logoInput.files[0];
+    if (!file) return;
+    try {
+      const img = await bitmap(file), k = Math.min(1, 300 / Math.max(img.width, img.height));
+      const small = draw(img, Math.max(1, Math.round(img.width * k)), Math.max(1, Math.round(img.height * k)), 'image/png');
+      img.close();
+      logo = {canvas: small, width: small.width, height: small.height, url: small.toDataURL('image/png')};
+      render();
+    } catch (e) { msg.say(explain(e), true); }
+  };
+  logoClear.onclick = () => { logo = null; logoInput.value = ''; render(); };
   render();
 };
 
